@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Métodos Numéricos | FIEE - UNMSM</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- SheetJS para lectura de Excel (.xlsx, .xls, .csv) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js para visualización interactiva -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Font Awesome para iconos -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .method-btn {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .method-btn.active {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 15px -3px rgba(30, 58, 138, 0.25);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+  <!-- CABECERA INSTITUCIONAL RENOVADA -->
+  <header class="bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 text-white border-b-4 border-amber-500 shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <!-- Emblema SVG Institucional FIEE - UNMSM -->
+        <div class="w-14 h-14 rounded-xl bg-white/10 border border-amber-400/40 flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-9 h-9 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h2l1.5-3 2 6 1.5-3H17"/>
+          </svg>
+        </div>
+        <div>
+          <span class="inline-block text-xs font-bold uppercase tracking-widest text-amber-400 mb-0.5">
+            Universidad Nacional Mayor de San Marcos · FIEE
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Calculadora de Métodos Numéricos
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Procesamiento de Datos Experimentales, Interpolación, Derivación e Integración Numérica
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 bg-slate-900/80 border border-slate-700 px-3.5 py-2 rounded-xl text-xs text-slate-300">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Motor Numérico Activo</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+    <!-- TARJETA 1: CARGA DE EXCEL Y GESTIÓN DE NODOS -->
+    <section class="bg-white rounded-2xl shadow-md border border-slate-200/80 p-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-file-excel text-emerald-600"></i>
+            1. Carga de Archivo Excel o Dataset Experimental
+          </h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            Sube un archivo <span class="font-semibold text-slate-700">.xlsx, .xls o .csv</span>. El sistema detectará automáticamente las dos primeras columnas numéricas (<span class="font-mono-code text-blue-700">x</span>, <span class="font-mono-code text-blue-700">y</span>).
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="cargarDatasetLED()" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">
+            <i class="fa-solid fa-lightbulb mr-1"></i> Nodos Calibración LED
+          </button>
+          <button onclick="cargarDatasetCuadratico()" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition cursor-pointer">
+            <i class="fa-solid fa-superscript mr-1"></i> Prueba f(x) = x²
+          </button>
+        </div>
+      </div>
+
+      <!-- Zona Drag & Drop / Input File -->
+      <div class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-5">
+          <label for="excelInput" id="dropZone" class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 rounded-2xl bg-slate-50/70 hover:bg-blue-50/50 hover:border-blue-400 transition cursor-pointer p-4 text-center">
+            <div class="w-11 h-11 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center mb-2.5">
+              <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">Haz clic para seleccionar tu Excel o arrástralo aquí</p>
+            <p id="fileStatus" class="text-xs text-slate-500 mt-1">Ningún archivo seleccionado (usando nodos precargados)</p>
+            <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          </label>
+
+          <!-- Mensaje de estado / alerta -->
+          <div id="statusBanner" class="hidden mt-3 p-3 rounded-xl text-xs font-medium flex items-center gap-2"></div>
+        </div>
+
+        <!-- Tabla Editable de Datos (x, y) -->
+        <div class="lg:col-span-7 bg-slate-50 rounded-2xl border border-slate-200 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">
+              Tabla de Puntos Detectados (<span id="pointCount">4</span> puntos)
+            </span>
+            <button onclick="agregarFila()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-900 text-white hover:bg-blue-800 transition cursor-pointer">
+              <i class="fa-solid fa-plus mr-1"></i> Agregar Fila
+            </button>
+          </div>
+          <div class="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+            <table class="w-full text-sm text-center">
+              <thead class="bg-slate-100 text-slate-700 text-xs uppercase sticky top-0">
+                <tr>
+                  <th class="py-2 px-3">Índice (i)</th>
+                  <th class="py-2 px-3">Variable X</th>
+                  <th class="py-2 px-3">Variable Y</th>
+                  <th class="py-2 px-3">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="dataTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TARJETA 2: SELECTOR DE MÉTODOS NUMÉRICOS -->
+    <section class="bg-white rounded-2xl shadow-md border border-slate-200/80 p-6">
+      <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-calculator text-blue-700"></i>
+        2. Selecciona el Método Numérico a Ejecutar
+      </h2>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <button onclick="seleccionarMetodo('lagrange')" id="btn-lagrange" class="method-btn active flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl font-semibold text-sm bg-blue-900 text-white border border-blue-900 cursor-pointer">
+          <i class="fa-solid fa-chart-line text-amber-400"></i>
+          <span>Interpolación de Lagrange</span>
+        </button>
+        <button onclick="seleccionarMetodo('diferencias')" id="btn-diferencias" class="method-btn flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer">
+          <i class="fa-solid fa-wave-square text-blue-700"></i>
+          <span>Diferencias Centradas</span>
+        </button>
+        <button onclick="seleccionarMetodo('trapecio')" id="btn-trapecio" class="method-btn flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer">
+          <i class="fa-solid fa-draw-polygon text-blue-700"></i>
+          <span>Regla del Trapecio</span>
+        </button>
+        <button onclick="seleccionarMetodo('simpson')" id="btn-simpson" class="method-btn flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer">
+          <i class="fa-solid fa-chart-area text-blue-700"></i>
+          <span>Simpson 1/3</span>
+        </button>
+        <button onclick="seleccionarMetodo('splines')" id="btn-splines" class="method-btn flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-xl font-semibold text-sm bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 cursor-pointer">
+          <i class="fa-solid fa-bezier-curve text-teal-600"></i>
+          <span>Splines Cúbicos</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TARJETA 3: RESULTADOS, PARÁMETROS Y GRÁFICA INTERACTIVA -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Panel Izquierdo: Parámetros y Resultados Numéricos -->
+      <div class="lg:col-span-5 bg-white rounded-2xl shadow-md border border-slate-200/80 p-6 flex flex-col justify-between space-y-5">
+        <div>
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 id="methodTitle" class="text-lg font-extrabold text-slate-900">Interpolación de Lagrange</h3>
+            <span id="methodBadge" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-blue-100 text-blue-800">Grado n = 3</span>
+          </div>
+          <p id="methodDesc" class="text-xs text-slate-500 mt-2 leading-relaxed">
+            Construye el polinomio único que pasa por los nodos dados y evalúa su valor en un punto objetivo.
+          </p>
+
+          <!-- Control de Entrada Dinámico (para Lagrange, Splines o Diferencias) -->
+          <div id="evalControlBox" class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <label for="targetX" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Punto de evaluación (x):
+            </label>
+            <div class="flex items-center gap-3">
+              <input type="number" id="targetX" step="0.01" value="0.50" oninput="ejecutarCalculo()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-mono-code text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white" />
+              <button onclick="ejecutarCalculo()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm transition shrink-0 cursor-pointer">
+                Calcular
+              </button>
+            </div>
+            <p id="adcHelper" class="text-xs text-slate-500 mt-1.5 font-mono-code">
+              Equivalente ADC (10 bits): 512 | PWM Lineal: 128
+            </p>
+          </div>
+
+          <!-- Tarjetas de Métricas Principales -->
+          <div id="metricsContainer" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+          <!-- Alerta específica de método (ej. Simpson subintervalos) -->
+          <div id="methodWarning" class="hidden mt-3 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs leading-relaxed"></div>
+        </div>
+
+        <!-- Tabla Detallada Paso a Paso -->
+        <div>
+          <h4 id="detailTableTitle" class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+            Desglose de Polinomios Base Lᵢ(x)
+          </h4>
+          <div class="max-h-56 overflow-y-auto rounded-xl border border-slate-200">
+            <table class="w-full text-xs text-center font-mono-code">
+              <thead id="detailTableHead" class="bg-slate-900 text-white"></thead>
+              <tbody id="detailTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Derecho: Gráfica Interactiva -->
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-md border border-slate-200/80 p-6 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-chart-simple text-amber-500"></i>
+              Visualización Gráfica del Modelo
+            </h3>
+            <p id="chartSubtitle" class="text-xs text-slate-500">Curva polinomial interpolada vs. nodos experimentales</p>
+          </div>
+          <span class="text-xs font-mono-code px-3 py-1 rounded-lg bg-slate-100 text-slate-600">
+            Renderizado en tiempo real
+          </span>
+        </div>
+        <div class="relative flex-grow min-h-[360px] mt-4">
+          <canvas id="numericalChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PIE DE PÁGINA INSTITUCIONAL -->
+  <footer class="bg-slate-950 text-slate-300 border-t-4 border-blue-900 mt-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-center space-y-1.5">
+      <p class="text-sm font-medium">
+        <span class="text-amber-400 font-bold">Curso:</span> Métodos Numéricos
+        <span class="mx-2 text-slate-600">|</span>
+        <span class="text-amber-400 font-bold">Docente:</span> Josue Miranda
+      </p>
+      <p class="text-sm font-medium">
+        <span class="text-amber-400 font-bold">Integrante:</span> Calampa Lopez Kessler Bradley
+      </p>
+      <p class="text-xs text-slate-400 pt-1">
+        Facultad de Ingeniería Electrónica y Eléctrica · Universidad Nacional Mayor de San Marcos - 2026
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    // Estado global de la aplicación
+    let puntos = [
+      { x: 0.00, y: 0.0 },
+      { x: 0.33, y: 22.4 },
+      { x: 0.67, y: 105.5 },
+      { x: 1.00, y: 255.0 }
+    ];
+    let metodoActual = 'lagrange';
+    let chartInstance = null;
+
+    // Inicialización al cargar DOM
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTablaDatos();
+      configurarExcelUpload();
+      ejecutarCalculo();
+    });
+
+    // Presets de datos
+    function cargarDatasetLED() {
+      puntos = [
+        { x: 0.00, y: 0.0 },
+        { x: 0.33, y: 22.4 },
+        { x: 0.67, y: 105.5 },
+        { x: 1.00, y: 255.0 }
+      ];
+      document.getElementById('targetX').value = '0.50';
+      document.getElementById('fileStatus').textContent = 'Dataset precargado: Calibración PWM LED (4 nodos)';
+      mostrarBanner('Nodos de calibración LED (γ = 2.2) cargados correctamente.', 'info');
+      renderTablaDatos();
+      ejecutarCalculo();
+    }
+
+    function cargarDatasetCuadratico() {
+      puntos = [
+        { x: 1.0, y: 1.0 },
+        { x: 2.0, y: 4.0 },
+        { x: 3.0, y: 9.0 },
+        { x: 4.0, y: 16.0 }
+      ];
+      document.getElementById('targetX').value = '2.50';
+      document.getElementById('fileStatus').textContent = 'Dataset precargado: Validación f(x) = x²';
+      mostrarBanner('Dataset de validación algebraica f(x) = x² cargado.', 'info');
+      renderTablaDatos();
+      ejecutarCalculo();
+    }
+
+    // Banner de notificaciones (sin alert)
+    function mostrarBanner(texto, tipo = 'success') {
+      const banner = document.getElementById('statusBanner');
+      banner.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-blue-50', 'text-blue-800', 'border-blue-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200');
+      banner.classList.add('border');
+      if (tipo === 'success') {
+        banner.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+        banner.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>${texto}</span>`;
+      } else if (tipo === 'error') {
+        banner.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+        banner.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>${texto}</span>`;
+      } else {
+        banner.classList.add('bg-blue-50', 'text-blue-800', 'border-blue-200');
+        banner.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${texto}</span>`;
+      }
+    }
+
+    // Lectura real de archivos Excel (.xlsx, .xls, .csv) con SheetJS
+    function configurarExcelUpload() {
+      const input = document.getElementById('excelInput');
+      const dropZone = document.getElementById('dropZone');
+
+      input.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) procesarArchivoExcel(e.target.files[0]);
+      });
+
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-blue-500', 'bg-blue-50');
+      });
+
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-blue-500', 'bg-blue-50');
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-blue-500', 'bg-blue-50');
+        if (e.dataTransfer.files.length > 0) {
+          procesarArchivoExcel(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    function procesarArchivoExcel(file) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+          const extraidos = [];
+          for (let r = 0; r < rows.length; r++) {
+            const row = rows[r];
+            if (!row || row.length < 2) continue;
+            // Buscar las dos primeras celdas numéricas válidas en la fila
+            const nums = [];
+            for (let c = 0; c < row.length; c++) {
+              const val = typeof row[c] === 'number' ? row[c] : parseFloat(String(row[c]).replace(',', '.'));
+              if (!isNaN(val) && isFinite(val)) {
+                nums.push(val);
+                if (nums.length === 2) break;
+              }
+            }
+            if (nums.length === 2) {
+              extraidos.push({ x: nums[0], y: nums[1] });
+            }
+          }
+
+          if (extraidos.length < 2) {
+            mostrarBanner('El archivo debe contener al menos 2 filas con columnas numéricas válidas (x, y).', 'error');
+            return;
+          }
+
+          // Ordenar ascendentemente por X para estabilidad numérica
+          extraidos.sort((a, b) => a.x - b.x);
+          puntos = extraidos;
+
+          const midX = (puntos[0].x + puntos[puntos.length - 1].x) / 2;
+          document.getElementById('targetX').value = midX.toFixed(2);
+          document.getElementById('fileStatus').textContent = `Archivo cargado: ${file.name} (${puntos.length} puntos)`;
+          mostrarBanner(`Se importaron ${puntos.length} pares (x, y) desde "${file.name}".`, 'success');
+          renderTablaDatos();
+          ejecutarCalculo();
+        } catch (err) {
+          mostrarBanner('No se pudo leer el archivo. Verifica que sea un formato Excel o CSV válido.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Gestión de tabla editable
+    function renderTablaDatos() {
+      const tbody = document.getElementById('dataTableBody');
+      document.getElementById('pointCount').textContent = puntos.length;
+      tbody.innerHTML = '';
+
+      puntos.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-1.5 px-3 font-mono-code text-xs text-slate-500">${idx}</td>
+          <td class="py-1.5 px-3">
+            <input type="number" step="any" value="${p.x}" onchange="actualizarPunto(${idx}, 'x', this.value)"
+              class="w-24 px-2 py-1 text-center font-mono-code text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+          </td>
+          <td class="py-1.5 px-3">
+            <input type="number" step="any" value="${p.y}" onchange="actualizarPunto(${idx}, 'y', this.value)"
+              class="w-24 px-2 py-1 text-center font-mono-code text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-blue-500" />
+          </td>
+          <td class="py-1.5 px-3">
+            <button onclick="eliminarFila(${idx})" title="Eliminar fila"
+              class="text-rose-500 hover:text-rose-700 px-2 py-1 rounded transition cursor-pointer">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function actualizarPunto(idx, eje, valor) {
+      const num = parseFloat(valor);
+      if (!isNaN(num)) {
+        puntos[idx][eje] = num;
+        ejecutarCalculo();
+      }
+    }
+
+    function agregarFila() {
+      const ultimo = puntos[puntos.length - 1] || { x: 0, y: 0 };
+      puntos.push({ x: Number((ultimo.x + 0.25).toFixed(3)), y: Number((ultimo.y + 10).toFixed(2)) });
+      renderTablaDatos();
+      ejecutarCalculo();
+    }
+
+    function eliminarFila(idx) {
+      if (puntos.length <= 2) {
+        mostrarBanner('Se requieren al menos 2 puntos para operar los métodos numéricos.', 'error');
+        return;
+      }
+      puntos.splice(idx, 1);
+      renderTablaDatos();
+      ejecutarCalculo();
+    }
+
+    // Selector de método
+    function seleccionarMetodo(metodo) {
+      metodoActual = metodo;
+      const metodos = ['lagrange', 'diferencias', 'trapecio', 'simpson', 'splines'];
+      metodos.forEach(m => {
+        const btn = document.getElementById(`btn-${m}`);
+        if (m === metodo) {
+          btn.classList.add('active', 'bg-blue-900', 'text-white', 'border-blue-900');
+          btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200', 'hover:bg-slate-200');
+        } else {
+          btn.classList.remove('active', 'bg-blue-900', 'text-white', 'border-blue-900');
+          btn.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200', 'hover:bg-slate-200');
+        }
+      });
+      ejecutarCalculo();
+    }
+
+    // =========================================================================
+    // ALGORITMOS DE MÉTODOS NUMÉRICOS
+    // =========================================================================
+
+    // 1. Interpolación de Lagrange
+    function evaluarLagrange(xEval, pts) {
+      const n = pts.length;
+      let suma = 0;
+      const bases = [];
+      for (let i = 0; i < n; i++) {
+        let li = 1;
+        for (let j = 0; j < n; j++) {
+          if (i !== j) {
+            const denom = pts[i].x - pts[j].x;
+            if (denom !== 0) li *= (xEval - pts[j].x) / denom;
+          }
+        }
+        bases.push({ i, xi: pts[i].x, yi: pts[i].y, li, aporte: pts[i].y * li });
+        suma += pts[i].y * li;
+      }
+      return { valor: suma, bases };
+    }
+
+    // 2. Splines Cúbicos Naturales
+    function construirSplinesCubicos(pts) {
+      const sorted = [...pts].sort((a, b) => a.x - b.x);
+      const n = sorted.length - 1;
+      const h = new Array(n);
+      for (let i = 0; i < n; i++) h[i] = sorted[i + 1].x - sorted[i].x;
+
+      const alpha = new Array(n).fill(0);
+      for (let i = 1; i < n; i++) {
+        alpha[i] = (3 / h[i]) * (sorted[i + 1].y - sorted[i].y) - (3 / h[i - 1]) * (sorted[i].y - sorted[i - 1].y);
+      }
+
+      const l = new Array(n + 1).fill(1);
+      const mu = new Array(n + 1).fill(0);
+      const z = new Array(n + 1).fill(0);
+
+      for (let i = 1; i < n; i++) {
+        l[i] = 2 * (sorted[i + 1].x - sorted[i - 1].x) - h[i - 1] * mu[i - 1];
+        mu[i] = h[i] / l[i];
+        z[i] = (alpha[i] - h[i - 1] * z[i - 1]) / l[i];
+      }
+
+      const c = new Array(n + 1).fill(0);
+      const b = new Array(n).fill(0);
+      const d = new Array(n).fill(0);
+      const a = sorted.map(p => p.y);
+
+      for (let j = n - 1; j >= 0; j--) {
+        c[j] = z[j] - mu[j] * c[j + 1];
+        b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3;
+        d[j] = (c[j + 1] - c[j]) / (3 * h[j]);
+      }
+
+      const tramos = [];
+      for (let i = 0; i < n; i++) {
+        tramos.push({
+          i,
+          x0: sorted[i].x,
+          x1: sorted[i + 1].x,
+          a: a[i],
+          b: b[i],
+          c: c[i],
+          d: d[i]
+        });
+      }
+      return tramos;
+    }
+
+    function evaluarSpline(xEval, tramos) {
+      let tramo = tramos[0];
+      for (let i = 0; i < tramos.length; i++) {
+        if (xEval >= tramos[i].x0 && xEval <= tramos[i].x1) {
+          tramo = tramos[i];
+          break;
+        }
+        if (i === tramos.length - 1 && xEval > tramos[i].x1) {
+          tramo = tramos[i];
+        }
+      }
+      const dx = xEval - tramo.x0;
+      const y = tramo.a + tramo.b * dx + tramo.c * dx * dx + tramo.d * dx * dx * dx;
+      return { valor: y, tramo };
+    }
+
+    // 3. Diferencias Centradas (1ra y 2da derivada)
+    function calcularDiferenciasCentradas(pts, xEval) {
+      const sorted = [...pts].sort((a, b) => a.x - b.x);
+      const resultados = [];
+
+      for (let i = 1; i < sorted.length - 1; i++) {
+        const h1 = sorted[i].x - sorted[i - 1].x;
+        const h2 = sorted[i + 1].x - sorted[i].x;
+        const hProm = (h1 + h2) / 2;
+        // Primera derivada centrada
+        const dy = (sorted[i + 1].y - sorted[i - 1].y) / (sorted[i + 1].x - sorted[i - 1].x);
+        // Segunda derivada centrada (generalizada para paso h)
+        const d2y = (sorted[i + 1].y - 2 * sorted[i].y + sorted[i - 1].y) / (hProm * hProm);
+        resultados.push({
+          i,
+          x: sorted[i].x,
+          y: sorted[i].y,
+          dy,
+          d2y
+        });
+      }
+
+      // Evaluación puntual usando el polinomio interpolador de Lagrange alrededor de xEval
+      const hStep = Math.max(0.001, (sorted[sorted.length - 1].x - sorted[0].x) / 1000);
+      const fPlus = evaluarLagrange(xEval + hStep, sorted).valor;
+      const f0 = evaluarLagrange(xEval, sorted).valor;
+      const fMinus = evaluarLagrange(xEval - hStep, sorted).valor;
+      const dyEval = (fPlus - fMinus) / (2 * hStep);
+      const d2yEval = (fPlus - 2 * f0 + fMinus) / (hStep * hStep);
+
+      return { tabla: resultados, dyEval, d2yEval };
+    }
+
+    // 4. Regla del Trapecio Compuesta
+    function calcularTrapecio(pts) {
+      const sorted = [...pts].sort((a, b) => a.x - b.x);
+      let integral = 0;
+      const tramos = [];
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const h = sorted[i + 1].x - sorted[i].x;
+        const area = (h / 2) * (sorted[i].y + sorted[i + 1].y);
+        integral += area;
+        tramos.push({
+          i,
+          intervalo: `[${sorted[i].x.toFixed(2)}, ${sorted[i + 1].x.toFixed(2)}]`,
+          h,
+          area
+        });
+      }
+      return { integral, tramos };
+    }
+
+    // 5. Regla de Simpson 1/3 Compuesta
+    function calcularSimpson13(pts) {
+      const sorted = [...pts].sort((a, b) => a.x - b.x);
+      const n = sorted.length - 1; // número de subintervalos
+      const a = sorted[0].x;
+      const b = sorted[n].x;
+
+      // Verificar si n es par y paso uniforme
+      let pasoUniforme = true;
+      const h0 = sorted[1].x - sorted[0].x;
+      for (let i = 1; i < n; i++) {
+        if (Math.abs((sorted[i + 1].x - sorted[i].x) - h0) > 1e-3) {
+          pasoUniforme = false;
+          break;
+        }
+      }
+
+      const esPar = (n % 2 === 0);
+      let integral = 0;
+      const detalle = [];
+
+      if (esPar && pasoUniforme) {
+        const h = (b - a) / n;
+        for (let i = 0; i <= n; i++) {
+          const peso = (i === 0 || i === n) ? 1 : (i % 2 === 1 ? 4 : 2);
+          const aporte = (h / 3) * peso * sorted[i].y;
+          integral += aporte;
+          detalle.push({ i, x: sorted[i].x, y: sorted[i].y, peso, aporte });
+        }
+      } else {
+        // Remuestreo uniforme par sobre el polinomio de Lagrange para garantizar precisión Simpson 1/3
+        const nPar = esPar ? n : n + 1;
+        const h = (b - a) / nPar;
+        for (let i = 0; i <= nPar; i++) {
+          const xi = a + i * h;
+          const yi = evaluarLagrange(xi, sorted).valor;
+          const peso = (i === 0 || i === nPar) ? 1 : (i % 2 === 1 ? 4 : 2);
+          const aporte = (h / 3) * peso * yi;
+          integral += aporte;
+          detalle.push({ i, x: xi, y: yi, peso, aporte });
+        }
+      }
+
+      return { integral, nSubintervalos: n, esPar, pasoUniforme, detalle };
+    }
+
+    // =========================================================================
+    // ORQUESTADOR DE UI Y GRÁFICAS
+    // =========================================================================
+    function ejecutarCalculo() {
+      const sorted = [...puntos].sort((a, b) => a.x - b.x);
+      const xEval = parseFloat(document.getElementById('targetX').value) || 0;
+
+      const titleEl = document.getElementById('methodTitle');
+      const badgeEl = document.getElementById('methodBadge');
+      const descEl = document.getElementById('methodDesc');
+      const evalBox = document.getElementById('evalControlBox');
+      const adcHelper = document.getElementById('adcHelper');
+      const metricsEl = document.getElementById('metricsContainer');
+      const warningEl = document.getElementById('methodWarning');
+      const tableTitleEl = document.getElementById('detailTableTitle');
+      const tableHeadEl = document.getElementById('detailTableHead');
+      const tableBodyEl = document.getElementById('detailTableBody');
+      const chartSubEl = document.getElementById('chartSubtitle');
+
+      warningEl.classList.add('hidden');
+      tableBodyEl.innerHTML = '';
+
+      // Helper LED ADC si x está en [0, 1]
+      if (xEval >= 0 && xEval <= 1) {
+        adcHelper.textContent = `Equivalente ADC (10 bits): ${Math.round(xEval * 1023)} | PWM Lineal: ${Math.round(xEval * 255)}`;
+      } else {
+        adcHelper.textContent = `Dominio activo: [${sorted[0].x.toFixed(2)}, ${sorted[sorted.length - 1].x.toFixed(2)}]`;
+      }
+
+      // Malla fina para graficar
+      const minX = sorted[0].x;
+      const maxX = sorted[sorted.length - 1].x;
+      const numGrid = 80;
+      const gridX = [];
+      for (let k = 0; k <= numGrid; k++) {
+        gridX.push(minX + (maxX - minX) * (k / numGrid));
+      }
+
+      if (metodoActual === 'lagrange') {
+        titleEl.textContent = 'Interpolación de Lagrange';
+        badgeEl.textContent = `Grado n = ${sorted.length - 1}`;
+        descEl.textContent = 'Construye el polinomio interpolador Pₙ(x) = Σ yᵢ·Lᵢ(x) a partir de los nodos experimentales.';
+        evalBox.classList.remove('hidden');
+
+        const res = evaluarLagrange(xEval, sorted);
+        const linealRef = (xEval >= 0 && xEval <= 1) ? (xEval * 255).toFixed(2) : 'N/A';
+
+        metricsEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <span class="text-xs font-bold text-blue-700 block">Valor Interpolado P(${xEval})</span>
+            <strong class="text-xl font-extrabold text-blue-950 font-mono-code">${res.valor.toFixed(4)}</strong>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <span class="text-xs font-bold text-amber-800 block">Referencia Lineal (255·x)</span>
+            <strong class="text-xl font-extrabold text-amber-950 font-mono-code">${linealRef}</strong>
+          </div>
+        `;
+
+        tableTitleEl.textContent = `Polinomios Base Lᵢ(${xEval})`;
+        tableHeadEl.innerHTML = `<tr><th class="py-2 px-2">i</th><th class="py-2 px-2">xᵢ</th><th class="py-2 px-2">yᵢ</th><th class="py-2 px-2">Lᵢ(x)</th><th class="py-2 px-2">yᵢ·Lᵢ(x)</th></tr>`;
+        res.bases.forEach(b => {
+          tableBodyEl.innerHTML += `
+            <tr>
+              <td class="py-1.5 px-2">${b.i}</td>
+              <td class="py-1.5 px-2">${b.xi.toFixed(2)}</td>
+              <td class="py-1.5 px-2">${b.yi.toFixed(2)}</td>
+              <td class="py-1.5 px-2 text-blue-700 font-semibold">${b.li.toFixed(5)}</td>
+              <td class="py-1.5 px-2">${b.aporte.toFixed(4)}</td>
+            </tr>
+          `;
+        });
+
+        chartSubEl.textContent = 'Polinomio de Lagrange continuo vs. nodos originales y punto evaluado';
+        const curvePts = gridX.map(xv => ({ x: xv, y: evaluarLagrange(xv, sorted).valor }));
+        actualizarGrafica({
+          nodos: sorted,
+          curva: curvePts,
+          puntoEval: { x: xEval, y: res.valor },
+          labelCurva: 'Polinomio de Lagrange Pₙ(x)',
+          fillArea: false
+        });
+
+      } else if (metodoActual === 'diferencias') {
+        titleEl.textContent = 'Diferencias Centradas';
+        badgeEl.textContent = 'Orden O(h²)';
+        descEl.textContent = 'Estima la primera derivada f′(x) y segunda derivada f″(x) en los nodos interiores y en el punto x seleccionado.';
+        evalBox.classList.remove('hidden');
+
+        const res = calcularDiferenciasCentradas(sorted, xEval);
+
+        metricsEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <span class="text-xs font-bold text-blue-700 block">1ra Derivada f′(${xEval})</span>
+            <strong class="text-xl font-extrabold text-blue-950 font-mono-code">${res.dyEval.toFixed(4)}</strong>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <span class="text-xs font-bold text-emerald-800 block">2da Derivada f″(${xEval})</span>
+            <strong class="text-xl font-extrabold text-emerald-950 font-mono-code">${res.d2yEval.toFixed(4)}</strong>
+          </div>
+        `;
+
+        tableTitleEl.textContent = 'Derivadas en Nodos Interiores';
+        tableHeadEl.innerHTML = `<tr><th class="py-2 px-2">Nodo</th><th class="py-2 px-2">xᵢ</th><th class="py-2 px-2">yᵢ</th><th class="py-2 px-2">f′(xᵢ)</th><th class="py-2 px-2">f″(xᵢ)</th></tr>`;
+        if (res.tabla.length === 0) {
+          tableBodyEl.innerHTML = `<tr><td colspan="5" class="py-3 text-slate-500">Se requieren al menos 3 nodos para diferencias interiores.</td></tr>`;
+        } else {
+          res.tabla.forEach(r => {
+            tableBodyEl.innerHTML += `
+              <tr>
+                <td class="py-1.5 px-2">${r.i}</td>
+                <td class="py-1.5 px-2">${r.x.toFixed(2)}</td>
+                <td class="py-1.5 px-2">${r.y.toFixed(2)}</td>
+                <td class="py-1.5 px-2 text-blue-700 font-semibold">${r.dy.toFixed(4)}</td>
+                <td class="py-1.5 px-2 text-emerald-700 font-semibold">${r.d2y.toFixed(4)}</td>
+              </tr>
+            `;
+          });
+        }
+
+        chartSubEl.textContent = 'Curva suavizada y tasa de cambio f′(x) evaluada';
+        const curvePts = gridX.map(xv => ({ x: xv, y: evaluarLagrange(xv, sorted).valor }));
+        const derivPts = gridX.map(xv => ({ x: xv, y: calcularDiferenciasCentradas(sorted, xv).dyEval }));
+        actualizarGrafica({
+          nodos: sorted,
+          curva: curvePts,
+          curvaSecundaria: derivPts,
+          labelCurva: 'Función f(x)',
+          labelSecundaria: 'Primera Derivada f′(x)',
+          fillArea: false
+        });
+
+      } else if (metodoActual === 'trapecio') {
+        titleEl.textContent = 'Regla del Trapecio';
+        badgeEl.textContent = `${sorted.length - 1} subintervalos`;
+        descEl.textContent = 'Aproxima la integral definida ∫ y(x) dx sumando las áreas trapezoidales entre cada par de puntos consecutivos.';
+        evalBox.classList.add('hidden');
+
+        const res = calcularTrapecio(sorted);
+
+        metricsEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <span class="text-xs font-bold text-blue-700 block">Integral Aproximada (I)</span>
+            <strong class="text-xl font-extrabold text-blue-950 font-mono-code">${res.integral.toFixed(4)}</strong>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200">
+            <span class="text-xs font-bold text-slate-700 block">Intervalo Total [a, b]</span>
+            <strong class="text-lg font-extrabold text-slate-900 font-mono-code">[${minX.toFixed(2)}, ${maxX.toFixed(2)}]</strong>
+          </div>
+        `;
+
+        tableTitleEl.textContent = 'Desglose de Áreas por Trapecio';
+        tableHeadEl.innerHTML = `<tr><th class="py-2 px-2">Tramo</th><th class="py-2 px-2">Intervalo</th><th class="py-2 px-2">Paso h</th><th class="py-2 px-2">Área</th></tr>`;
+        res.tramos.forEach(t => {
+          tableBodyEl.innerHTML += `
+            <tr>
+              <td class="py-1.5 px-2">${t.i + 1}</td>
+              <td class="py-1.5 px-2">${t.intervalo}</td>
+              <td class="py-1.5 px-2">${t.h.toFixed(3)}</td>
+              <td class="py-1.5 px-2 text-blue-700 font-semibold">${t.area.toFixed(4)}</td>
+            </tr>
+          `;
+        });
+
+        chartSubEl.textContent = 'Área bajo la poligonal trapezoidal entre nodos';
+        actualizarGrafica({
+          nodos: sorted,
+          curva: sorted,
+          labelCurva: 'Aproximación Trapezoidal',
+          fillArea: true
+        });
+
+      } else if (metodoActual === 'simpson') {
+        titleEl.textContent = 'Regla de Simpson 1/3';
+        badgeEl.textContent = 'Orden O(h⁴)';
+        descEl.textContent = 'Integra numéricamente mediante arcos parabólicos sobre subintervalos pares [a, b].';
+        evalBox.classList.add('hidden');
+
+        const res = calcularSimpson13(sorted);
+
+        if (!res.esPar || !res.pasoUniforme) {
+          warningEl.classList.remove('hidden');
+          warningEl.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i> <b>Nota:</b> El dataset tiene ${res.nSubintervalos} subintervalos (${res.esPar ? 'paso no uniforme' : 'número impar'}). Se aplicó remuestreo uniforme par sobre la curva interpolada para ejecutar Simpson 1/3 correctamente.`;
+        }
+
+        metricsEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <span class="text-xs font-bold text-blue-700 block">Integral Simpson 1/3</span>
+            <strong class="text-xl font-extrabold text-blue-950 font-mono-code">${res.integral.toFixed(4)}</strong>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <span class="text-xs font-bold text-amber-800 block">Subintervalos Usados</span>
+            <strong class="text-xl font-extrabold text-amber-950 font-mono-code">n = ${res.detalle.length - 1}</strong>
+          </div>
+        `;
+
+        tableTitleEl.textContent = 'Ponderación de Nodos (1 - 4 - 2 - ... - 1)';
+        tableHeadEl.innerHTML = `<tr><th class="py-2 px-2">i</th><th class="py-2 px-2">xᵢ</th><th class="py-2 px-2">yᵢ</th><th class="py-2 px-2">Peso</th><th class="py-2 px-2">Aporte</th></tr>`;
+        res.detalle.forEach(d => {
+          tableBodyEl.innerHTML += `
+            <tr>
+              <td class="py-1.5 px-2">${d.i}</td>
+              <td class="py-1.5 px-2">${d.x.toFixed(3)}</td>
+              <td class="py-1.5 px-2">${d.y.toFixed(2)}</td>
+              <td class="py-1.5 px-2 font-bold text-amber-700">${d.peso}</td>
+              <td class="py-1.5 px-2 text-blue-700 font-semibold">${d.aporte.toFixed(4)}</td>
+            </tr>
+          `;
+        });
+
+        chartSubEl.textContent = 'Área parabólica integrada bajo la curva de Simpson 1/3';
+        const curvePts = gridX.map(xv => ({ x: xv, y: evaluarLagrange(xv, sorted).valor }));
+        actualizarGrafica({
+          nodos: sorted,
+          curva: curvePts,
+          labelCurva: 'Área Integrada (Simpson 1/3)',
+          fillArea: true
+        });
+
+      } else if (metodoActual === 'splines') {
+        titleEl.textContent = 'Splines Cúbicos Naturales';
+        badgeEl.textContent = `${sorted.length - 1} tramos cúbicos`;
+        descEl.textContent = 'Ajusta polinomios cúbicos por tramos Sᵢ(x) con continuidad en primera y segunda derivada (S″(x₀)=S″(xₙ)=0).';
+        evalBox.classList.remove('hidden');
+
+        const tramos = construirSplinesCubicos(sorted);
+        const res = evaluarSpline(xEval, tramos);
+
+        metricsEl.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-200">
+            <span class="text-xs font-bold text-teal-800 block">Spline Evaluado S(${xEval})</span>
+            <strong class="text-xl font-extrabold text-teal-950 font-mono-code">${res.valor.toFixed(4)}</strong>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200">
+            <span class="text-xs font-bold text-slate-700 block">Tramo Activo</span>
+            <strong class="text-lg font-extrabold text-slate-900 font-mono-code">[${res.tramo.x0.toFixed(2)}, ${res.tramo.x1.toFixed(2)}]</strong>
+          </div>
+        `;
+
+        tableTitleEl.textContent = 'Coeficientes Sᵢ(x) = a + b(x-xᵢ) + c(x-xᵢ)² + d(x-xᵢ)³';
+        tableHeadEl.innerHTML = `<tr><th class="py-2 px-1">Tramo</th><th class="py-2 px-1">a</th><th class="py-2 px-1">b</th><th class="py-2 px-1">c</th><th class="py-2 px-1">d</th></tr>`;
+        tramos.forEach(t => {
+          tableBodyEl.innerHTML += `
+            <tr>
+              <td class="py-1.5 px-1">[${t.x0.toFixed(2)},${t.x1.toFixed(2)}]</td>
+              <td class="py-1.5 px-1">${t.a.toFixed(2)}</td>
+              <td class="py-1.5 px-1">${t.b.toFixed(2)}</td>
+              <td class="py-1.5 px-1">${t.c.toFixed(2)}</td>
+              <td class="py-1.5 px-1">${t.d.toFixed(2)}</td>
+            </tr>
+          `;
+        });
+
+        chartSubEl.textContent = 'Curva suave por Splines Cúbicos Naturales vs. nodos experimentales';
+        const curvePts = gridX.map(xv => ({ x: xv, y: evaluarSpline(xv, tramos).valor }));
+        actualizarGrafica({
+          nodos: sorted,
+          curva: curvePts,
+          puntoEval: { x: xEval, y: res.valor },
+          labelCurva: 'Spline Cúbico Natural S(x)',
+          fillArea: false
+        });
+      }
+    }
+
+    // Renderizado de Chart.js
+    function actualizarGrafica({ nodos, curva, curvaSecundaria = null, puntoEval = null, labelCurva, labelSecundaria = '', fillArea = false }) {
+      const ctx = document.getElementById('numericalChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+
+      const datasets = [
+        {
+          label: 'Nodos Experimentales (Excel / Tabla)',
+          data: nodos,
+          type: 'scatter',
+          backgroundColor: '#d97706',
+          borderColor: '#ffffff',
+          borderWidth: 2,
+          pointRadius: 6,
+          pointHoverRadius: 8,
+          order: 1
+        },
+        {
+          label: labelCurva,
+          data: curva,
+          type: 'line',
+          borderColor: '#1e3a8a',
+          backgroundColor: fillArea ? 'rgba(30, 58, 138, 0.16)' : 'transparent',
+          borderWidth: 3,
+          pointRadius: 0,
+          tension: fillArea && metodoActual === 'trapecio' ? 0 : 0.25,
+          fill: fillArea,
+          order: 2
+        }
+      ];
+
+      if (curvaSecundaria) {
+        datasets.push({
+          label: labelSecundaria,
+          data: curvaSecundaria,
+          type: 'line',
+          borderColor: '#059669',
+          borderDash: [6, 4],
+          borderWidth: 2.5,
+          pointRadius: 0,
+          tension: 0.25,
+          fill: false,
+          order: 3
+        });
+      }
+
+      if (puntoEval) {
+        datasets.push({
+          label: `Punto Evaluado (${puntoEval.x.toFixed(2)}, ${puntoEval.y.toFixed(2)})`,
+          data: [puntoEval],
+          type: 'scatter',
+          backgroundColor: '#10b981',
+          borderColor: '#064e3b',
+          borderWidth: 2,
+          pointRadius: 8,
+          pointStyle: 'rectRot',
+          order: 0
+        });
+      }
+
+      chartInstance = new Chart(ctx, {
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'nearest', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { font: { family: 'Inter', size: 12, weight: '600' }, usePointStyle: true }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleFont: { family: 'Inter', size: 12 },
+              bodyFont: { family: 'JetBrains Mono', size: 12 },
+              callbacks: {
+                label: (context) => `${context.dataset.label}: (${context.parsed.x.toFixed(3)}, ${context.parsed.y.toFixed(4)})`
+              }
+            }
+          },
+          scales: {
+            x: {
+              type: 'linear',
+              title: { display: true, text: 'Variable Independiente (X)', font: { family: 'Inter', weight: '700' } },
+              grid: { color: '#e2e8f0' }
+            },
+            y: {
+              title: { display: true, text: 'Variable Dependiente (Y)', font: { family: 'Inter', weight: '700' } },
+              grid: { color: '#e2e8f0' }
+            }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
